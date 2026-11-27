@@ -1,28 +1,41 @@
+
 services:
   db:
     image: postgres:16
+    container_name: sentinel-db
     environment:
-      POSTGRES_USER: flowos_user
-      POSTGRES_PASSWORD: flowos_pass
-      POSTGRES_DB: flowos
+      POSTGRES_USER: sentinel_user
+      POSTGRES_PASSWORD: sentinel_dev_password
+      POSTGRES_DB: sentinel
     ports:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sentinel_user -d sentinel"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
   backend:
     build: ./backend
+    container_name: sentinel-backend
     ports:
       - "8000:8000"
     volumes:
       - ./backend:/app
     env_file:
       - ./backend/.env
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
     depends_on:
-      - db
+      db:
+        condition: service_healthy
 
   frontend:
     build: ./frontend
+    container_name: sentinel-frontend
     ports:
       - "5174:5173"
     volumes:
